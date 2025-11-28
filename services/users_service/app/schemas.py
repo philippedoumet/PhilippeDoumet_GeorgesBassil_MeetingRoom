@@ -1,7 +1,5 @@
 from typing import Optional
-
 from pydantic import BaseModel, EmailStr
-
 from .models import UserRole
 
 
@@ -16,11 +14,17 @@ class UserCreate(UserBase):
     password: str
 
 
+class UserUpdate(BaseModel):
+    email: Optional[EmailStr] = None
+    name: Optional[str] = None
+    password: Optional[str] = None
+
+
 class UserRead(UserBase):
     id: int
 
     class Config:
-        orm_mode = True  # allows returning SQLAlchemy models directly
+        orm_mode = True  # fine for now with your current stack
 
 
 class UserLogin(BaseModel):

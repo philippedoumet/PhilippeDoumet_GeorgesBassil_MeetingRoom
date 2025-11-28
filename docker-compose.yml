@@ -1,0 +1,82 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: smartmeetingroom_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smartmeetingroom
+    ports:
+      - "5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  users_service:
+    build:
+      context: .
+      dockerfile: services/users_service/Dockerfile
+    container_name: users_service
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: smartmeetingroom
+    ports:
+      - "8001:8001"
+
+  rooms_service:
+    build:
+      context: .
+      dockerfile: services/rooms_service/Dockerfile
+    container_name: rooms_service
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: smartmeetingroom
+    ports:
+      - "8002:8002"
+
+  bookings_service:
+    build:
+      context: .
+      dockerfile: services/bookings_service/Dockerfile
+    container_name: bookings_service
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: smartmeetingroom
+    ports:
+      - "8003:8003"
+
+  reviews_service:
+    build:
+      context: .
+      dockerfile: services/reviews_service/Dockerfile
+    container_name: reviews_service
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: smartmeetingroom
+    ports:
+      - "8004:8004"
+
+volumes:
+  db_data:

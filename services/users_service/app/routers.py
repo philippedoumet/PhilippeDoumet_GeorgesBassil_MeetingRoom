@@ -6,6 +6,7 @@ from . import schemas, models
 from .deps import get_db, get_current_user
 from common.auth.security import hash_password, verify_password
 from common.auth.jwt_utils import create_access_token
+from typing import List
 
 
 router = APIRouter()
@@ -83,3 +84,80 @@ def login(
 @router.get("/users/me", response_model=schemas.UserRead, tags=["users"])
 def read_current_user(current_user: models.User = Depends(get_current_user)):
     return current_user
+
+
+# ---------- NEW ENDPOINTS BELOW ----------
+
+@router.get("/users", response_model=list[schemas.UserRead], tags=["users"])
+def list_users(
+    db: Session = Depends(get_db),
+):
+    """Get all users (later we can restrict to admin)."""
+    users = db.query(models.User).all()
+    return users
+
+
+@router.get("/users/{username}", response_model=schemas.UserRead, tags=["users"])
+def get_user_by_username(
+    username: str,
+    db: Session = Depends(get_db),
+):
+    """Get a specific user by username."""
+    user = (
+        db.query(models.User)
+        .filter(models.User.username == username)
+        .first()
+    )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+    return user
+
+
+@router.put("/users/me", response_model=schemas.UserRead, tags=["users"])
+def update_current_user(
+    user_update: schemas.UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Update the current user's profile (email/name/password)."""
+
+    # If email is changing, ensure it's not already taken
+    if user_update.email and user_update.email != current_user.email:
+        email_exists = (
+            db.query(models.User)
+            .filter(models.User.email == user_update.email)
+            .first()
+        )
+        if email_exists:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already in use",
+            )
+
+        current_user.email = user_update.email
+
+    if user_update.name:
+        current_user.name = user_update.name
+
+    if user_update.password:
+        current_user.password_hash = hash_password(user_update.password)
+
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+
+@router.delete("/users/me", status_code=status.HTTP_204_NO_CONTENT, tags=["users"])
+def delete_current_user(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Delete the current user's account."""
+    db.delete(current_user)
+    db.commit()
+    return
